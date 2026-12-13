@@ -74,32 +74,110 @@ void Scene::plant(int x,int y,int h,int id) {
     }
 }
 void Scene::fish(int id) {
-    Fish f=fish_[id];
-    int x=int(f.x),y=int(f.y),s=f.vx>=0?1:-1;
-    int w=7+id%4,h=4+id%3,tail=w+4+int(2*sinf(ms_*.014f+id));
-    const Color colors[]={rgb(255,123,24),rgb(255,220,35),rgb(35,145,250),rgb(252,81,119)};
-    Color body=colors[id%4],ink=rgb(15,26,60),fin=mix(body,ink,65);
-    if(id%4==2) fin=colors[1];
-    if(night_) body=mix(body,ink,70);
-    for(int j=-h;j<=h;j++)
-        line(x-s*(w-2),y,x-s*tail,y+j,fin);
-    for(int j=0;j<5;j++) line(x-s*5,y-h+2,x+s*(3-j),y-h-j/2,fin);
-    for(int j=-h;j<=h;j++) {
-        int r=int(w*sqrtf(1-float(j*j)/(h*h))+.5f);
-        for(int i=-r;i<=r;i++) {
-            Color c=mix(body,j>0?ink:Color(65535),abs(j)*85/h);
-            int band=i+j/3;
-            if(id%4==0 && (abs(band-3)<=2 || abs(band+4)<=1))
-                c=abs(band-3)==2?ink:Color(65535);
-            if(id%4==1 && (band==-3 || band==0 || band==3)) c=rgb(218,117,10);
-            if(id%4==2 && (j==-2 || (i<0 && j<1 && j>-3))) c=ink;
-            dot(x+s*i,y+j,c);
+    // Each pattern faces right. The first six columns form the moving tail.
+    static const char* clown[]={
+        "..........kkkkkk..........",
+        ".........koooowwk.........",
+        "........koohhowwwk........",
+        ".......kkhhkkhhkkokkk.....",
+        ".kk...kowwkoowwkoowwkok...",
+        "kooskkohwwkoowwkoowwkook..",
+        "khoowkooowwoowwwkoowkoWkk.",
+        "khoowkooowwoowwwkoowkkoook",
+        "khoowksoowkoofffkoowkoook.",
+        "kooskksswwkoffsskowwkoook.",
+        ".kk...kswwksssskwwwoook...",
+        ".......kkskwwwwkkssskk....",
+        ".........kkksssskkk.......",
+        "............ksskk.........",
+        ".............kk..........."};
+    static const char* angel[]={
+        "......hh.................",
+        ".......ohhh..............",
+        "........ohhhh............",
+        ".........osohhh..........",
+        ".........kookohhh........",
+        "........kwoookoohh.......",
+        ".......kwwookkoohhh......",
+        "oh....kswwoookooohhk.....",
+        "ooh..kswwookkoohhhwkk....",
+        "oohhkswwwoookoohhwkWkk...",
+        "oohhkswwwoookooohwkkkooh.",
+        "oo..ksswwookffoohhwhoo...",
+        "o....kswwoofffooohwwk....",
+        "......ksswwkkossoowk.....",
+        ".......ksswwkssoook......",
+        "........ksswksookk.......",
+        ".........ksskskk.........",
+        ".........kskk..h.........",
+        "........ksk....h.........",
+        ".......sk.......h........",
+        "......s..........h......."};
+    static const char* tang[]={
+        "...........kkkkkkk.........",
+        ".........kkhhhhhhhkk.......",
+        ".......kkhhooooooohhkk.....",
+        "ff....khookkkkkkoooohhk....",
+        ".ff..koookkkkkkkkkoooohk...",
+        ".fffkooookkoooookkkoookkk..",
+        "..fffoookkkoooookkkookWkk..",
+        ".fffkoookkkkkkkkkkoookkook.",
+        ".ff..kssoookkkkffffoooookk",
+        "ff....kssooooooffoooooohk..",
+        ".......kksooooooooooohhk...",
+        ".........kksssoooohhkk.....",
+        "...........kkkkkkkk........"};
+    static const char* veil[]={
+        "..hh.......hhhhhh..........",
+        "...ooo....hhhoohhhh........",
+        "....oohh..oossooohh........",
+        "h....oohhhhooooooohh.......",
+        "ohhh..oohkhoowwwwohkk......",
+        ".soohhhookowwhhhwwookk.....",
+        "..ssoohhhhoowwwwwoooWkk....",
+        ".ssooohhosoooffffoookkook..",
+        "soohh..hosssoofffoooook....",
+        "ooh....ossssssooooookk.....",
+        "h.....oosssokssskkk........",
+        ".....oossshh...sh..........",
+        "....ooohh.......sh.........",
+        "...hh............h........."};
+    const char* const* sprites[]={clown,angel,tang,veil};
+    const int heights[]={15,21,13,14};
+    const int type=id%4;
+    const Color colors[][4]={
+        {rgb(255,111,12),rgb(255,185,69),rgb(183,54,9),rgb(244,81,5)},
+        {rgb(255,198,19),rgb(255,240,94),rgb(211,109,15),rgb(255,159,6)},
+        {rgb(26,107,248),rgb(87,207,255),rgb(41,58,161),rgb(255,217,36)},
+        {rgb(245,55,111),rgb(255,155,145),rgb(149,26,107),rgb(213,34,94)}
+    };
+    Color palette[]={rgb(14,23,50),colors[type][0],colors[type][1],
+                     colors[type][2],colors[type][3],rgb(248,246,219),65535};
+    if(night_) for(auto& c:palette) c=mix(c,rgb(10,30,87),88);
+    static const char keys[]="kohsfwW";
+    auto f=fish_[id];
+    int s=f.vx>=0?1:-1;
+    const int eyeX[]={22,18,22,20},eyeY[]={6,9,6,6};
+    float phase=ms_*.013f+id*1.7f;
+    float wave=sinf(phase);
+    int y=int(f.y)-heights[type]/2;
+    for(int j=0;j<heights[type];j++) {
+        const char* row=sprites[type][j];
+        for(int i=0;row[i];i++) {
+            if(row[i]=='.') continue;
+            int tail=i<7?int((7-i)*wave*.31f):0;
+            int fin=row[i]=='f' && i>8?int(1.5f*cosf(phase)):0;
+            int roll=int((i-14)*bound(f.vy*.005f,-.2f,.2f));
+            int x=int(f.x)+s*(i-14);
+            Color c=palette[strchr(keys,row[i])-keys];
+            dot(x,y+j+tail+fin+roll,c);
         }
     }
-    line(x,y+1,x-4*s,y+3,fin);
-    oval(x+s*(w-3),y-1,2,2,65535);
-    oval(x+s*(w-3),y-1,1,1,ink);
-    dot(x+s*(w-3),y-2,65535);
+    int ex=int(f.x)+s*(eyeX[type]-14);
+    int ey=y+eyeY[type]+int((eyeX[type]-14)*bound(f.vy*.005f,-.2f,.2f));
+    box(ex-1,ey-1,3,3,palette[0]);
+    dot(ex,ey-1,65535);
+    dot(ex-s,ey+1,palette[2]);
 }
 void Scene::draw() {
     float t=ms_*.001f;

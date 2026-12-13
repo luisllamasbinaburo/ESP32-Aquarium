@@ -19,7 +19,7 @@ Tap A to drop food. Each fish looks for the nearest pellet and changes course to
 
 ## How it works
 
-Eight fish swim at different speeds. A steering model combines cruising, attraction to sinking pellets and a small separation force between neighbours. Each fish has a moving tail, fins and one of four colour patterns. Two streams of bubbles rise through animated plants and drifting shafts of light.
+Eight fish swim at different speeds. A steering model combines cruising, attraction to sinking pellets and a small separation force between neighbours. Four hand-drawn pixel sprites give the clownfish, angelfish, blue tang and veiltail their own silhouettes. Their tails sway and the bodies pitch as they change depth. Two streams of bubbles rise through animated plants and drifting shafts of light.
 
 The ESP32 draws each frame in C++ on a 240 × 135 RGB565 canvas. The canvas uses 64,800 bytes. Two eight-row DMA strips let the sketch prepare one strip while the previous strip travels to the display. The Core2 scales the canvas during transfer.
 
